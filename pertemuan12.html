@@ -1,0 +1,652 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Image Segmentation</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0f172a;
+    color: #f8fafc;
+    min-height: 100vh;
+}
+
+header {
+    padding: 28px 7%;
+    background: #111c33;
+    border-bottom: 1px solid #293653;
+}
+
+header h1 {
+    font-size: 25px;
+    color: #a78bfa;
+}
+
+header p {
+    color: #94a3b8;
+    margin-top: 7px;
+}
+
+.container {
+    width: 86%;
+    max-width: 1200px;
+    margin: 35px auto;
+}
+
+.hero {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.hero h2 {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.hero span {
+    color: #a78bfa;
+}
+
+.hero p {
+    color: #94a3b8;
+}
+
+.card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 8px 25px #0003;
+}
+
+.card h3 {
+    margin-bottom: 18px;
+    color: #c4b5fd;
+}
+
+.upload-area {
+    border: 2px dashed #8b5cf6;
+    border-radius: 14px;
+    padding: 35px 15px;
+    text-align: center;
+    background: #17233a;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.upload-area:hover {
+    background: #283653;
+}
+
+.upload-area .symbol {
+    font-size: 40px;
+    margin-bottom: 12px;
+}
+
+.upload-area p {
+    color: #cbd5e1;
+    margin-bottom: 8px;
+}
+
+.upload-area small {
+    color: #94a3b8;
+}
+
+input[type="file"] {
+    display: none;
+}
+
+.controls {
+    display: flex;
+    gap: 15px;
+    align-items: end;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+
+.control-group {
+    flex: 1;
+    min-width: 170px;
+}
+
+label {
+    display: block;
+    margin-bottom: 9px;
+    color: #cbd5e1;
+}
+
+input[type="number"] {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: white;
+    outline: none;
+}
+
+input:focus {
+    border-color: #a78bfa;
+}
+
+button {
+    border: none;
+    border-radius: 9px;
+    padding: 13px 22px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .3s;
+}
+
+button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.canny-btn {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+}
+
+.kmeans-btn {
+    background: linear-gradient(135deg, #9333ea, #c026d3);
+}
+
+.preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 22px;
+}
+
+.image-box {
+    background: #111c33;
+    padding: 15px;
+    border-radius: 12px;
+    text-align: center;
+    border: 1px solid #334155;
+}
+
+.image-box h4 {
+    margin-bottom: 14px;
+    color: #c4b5fd;
+}
+
+canvas {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    background: #0f172a;
+}
+
+.empty {
+    color: #64748b;
+    padding: 45px 10px;
+}
+
+.info {
+    color: #94a3b8;
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    padding: 25px;
+    border-top: 1px solid #293653;
+}
+
+@media(max-width: 600px) {
+    .container {
+        width: 92%;
+    }
+
+    .hero h2 {
+        font-size: 24px;
+    }
+
+    .controls button {
+        width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>✦ Digital Image Processing</h1>
+    <p>Image Segmentation Application</p>
+</header>
+
+<div class="container">
+
+    <div class="hero">
+        <h2>Image <span>Segmentation</span></h2>
+        <p>Analisis dan segmentasi citra menggunakan metode Canny dan K-Means</p>
+    </div>
+
+    <div class="card">
+        <h3>📁 Upload Image</h3>
+
+        <label for="file1" class="upload-area">
+            <div class="symbol">☁️</div>
+            <p>Klik untuk memilih gambar</p>
+            <small>Format JPG, JPEG, PNG, atau BMP</small>
+        </label>
+
+        <input type="file" id="file1"
+            accept=".jpg,.jpeg,.png,.bmp">
+
+        <div id="resolution" class="info">
+            Belum ada gambar yang dipilih.
+        </div>
+
+        <div class="controls">
+
+            <div class="control-group">
+                <label for="jumlahK">Jumlah Cluster (K)</label>
+                <input type="number" id="jumlahK"
+                    min="1" value="3">
+            </div>
+
+            <button class="canny-btn" id="cannyBtn"
+                onclick="applyCanny()" disabled>
+                ✨ Canny Segmentation
+            </button>
+
+            <button class="kmeans-btn" id="kmeansBtn"
+                onclick="applyKMeans()" disabled>
+                ◈ K-Means Clustering
+            </button>
+
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>🖼️ Image Results</h3>
+
+        <div class="preview-grid" id="results">
+
+            <div class="image-box">
+                <h4>Original Image</h4>
+                <div class="empty">Belum ada gambar</div>
+            </div>
+
+            <div class="image-box">
+                <h4>Segmentation Result</h4>
+                <div class="empty">Hasil akan ditampilkan di sini</div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    Digital Image Processing | Praktikum M12
+</footer>
+
+<script>
+let originalImage = null;
+let width = 0;
+let height = 0;
+
+const fileInput = document.getElementById("file1");
+
+fileInput.addEventListener("change", function() {
+    const file = this.files[0];
+    if (!file) return;
+
+    const img = new Image();
+
+    img.onload = function() {
+        originalImage = img;
+        width = img.width;
+        height = img.height;
+
+        document.getElementById("cannyBtn").disabled = false;
+        document.getElementById("kmeansBtn").disabled = false;
+
+        document.getElementById("resolution").textContent =
+            `Resolution: ${width} x ${height}`;
+
+        showOriginal();
+    };
+
+    img.src = URL.createObjectURL(file);
+});
+
+function showOriginal() {
+    const results = document.getElementById("results");
+
+    results.innerHTML = `
+        <div class="image-box">
+            <h4>Original Image</h4>
+            <canvas id="originalCanvas"></canvas>
+        </div>
+        <div class="image-box">
+            <h4>Segmentation Result</h4>
+            <div class="empty">Pilih metode segmentasi</div>
+        </div>
+    `;
+
+    const canvas = document.getElementById("originalCanvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    canvas.getContext("2d").drawImage(originalImage, 0, 0);
+}
+
+function showResult(title, imageData) {
+    const results = document.getElementById("results");
+
+    results.innerHTML = `
+        <div class="image-box">
+            <h4>Original Image</h4>
+            <canvas id="originalCanvas"></canvas>
+        </div>
+        <div class="image-box">
+            <h4>${title}</h4>
+            <canvas id="resultCanvas"></canvas>
+        </div>
+    `;
+
+    const originalCanvas = document.getElementById("originalCanvas");
+    originalCanvas.width = width;
+    originalCanvas.height = height;
+    originalCanvas.getContext("2d").drawImage(originalImage, 0, 0);
+
+    const resultCanvas = document.getElementById("resultCanvas");
+    resultCanvas.width = width;
+    resultCanvas.height = height;
+    resultCanvas.getContext("2d").putImageData(imageData, 0, 0);
+}
+
+// GRAYSCALE
+function getGrayscale(imgData) {
+    const gray = new Float32Array(width * height);
+
+    for (let i = 0, j = 0;
+        i < imgData.data.length; i += 4, j++) {
+
+        gray[j] = 0.299 * imgData.data[i] +
+                  0.587 * imgData.data[i + 1] +
+                  0.114 * imgData.data[i + 2];
+    }
+
+    return gray;
+}
+
+// GAUSSIAN BLUR
+function gaussianBlur(gray, sigma = 1.2) {
+    const size = 5;
+    const half = 2;
+    const kernel = [];
+    let sum = 0;
+
+    for (let y = -half; y <= half; y++) {
+        for (let x = -half; x <= half; x++) {
+            const v = Math.exp(
+                -(x*x + y*y) / (2*sigma*sigma)
+            );
+            kernel.push(v);
+            sum += v;
+        }
+    }
+
+    for (let i = 0; i < kernel.length; i++) {
+        kernel[i] /= sum;
+    }
+
+    const out = new Float32Array(width * height);
+
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            let acc = 0;
+
+            for (let ky = -half; ky <= half; ky++) {
+                for (let kx = -half; kx <= half; kx++) {
+                    const px = Math.max(0, Math.min(width-1, x+kx));
+                    const py = Math.max(0, Math.min(height-1, y+ky));
+
+                    acc += gray[py*width+px] *
+                        kernel[(ky+half)*size+(kx+half)];
+                }
+            }
+
+            out[y*width+x] = acc;
+        }
+    }
+
+    return out;
+}
+
+// CANNY EDGE DETECTION
+function applyCanny() {
+    if (!originalImage) return;
+
+    const temp = document.createElement("canvas");
+    temp.width = width;
+    temp.height = height;
+
+    const ctx = temp.getContext("2d");
+    ctx.drawImage(originalImage, 0, 0);
+
+    const src = ctx.getImageData(0, 0, width, height);
+    const gray = gaussianBlur(getGrayscale(src));
+
+    const gxK = [
+        [-1,0,1],
+        [-2,0,2],
+        [-1,0,1]
+    ];
+
+    const gyK = [
+        [-1,-2,-1],
+        [0,0,0],
+        [1,2,1]
+    ];
+
+    const G = new Float32Array(width*height);
+    const direction = new Float32Array(width*height);
+
+    for (let y=1; y<height-1; y++) {
+        for (let x=1; x<width-1; x++) {
+            let gx=0, gy=0;
+
+            for (let ky=-1; ky<=1; ky++) {
+                for (let kx=-1; kx<=1; kx++) {
+                    const v = gray[(y+ky)*width+x+kx];
+                    gx += gxK[ky+1][kx+1]*v;
+                    gy += gyK[ky+1][kx+1]*v;
+                }
+            }
+
+            const i=y*width+x;
+            G[i]=Math.hypot(gx,gy);
+            direction[i]=Math.atan2(gy,gx);
+        }
+    }
+
+    const nms = new Float32Array(width*height);
+
+    for (let y=1; y<height-1; y++) {
+        for (let x=1; x<width-1; x++) {
+            const i=y*width+x;
+            const angle=direction[i]*180/Math.PI;
+
+            let q, r;
+
+            if (angle > -22.5 && angle <= 22.5 ||
+                angle > 157.5 || angle <= -157.5) {
+                q=G[i+1]; r=G[i-1];
+            } else if (angle > 22.5 && angle <= 67.5 ||
+                angle > -157.5 && angle <= -112.5) {
+                q=G[i+width+1]; r=G[i-width-1];
+            } else if (angle > 67.5 && angle <= 112.5 ||
+                angle > -112.5 && angle <= -67.5) {
+                q=G[i+width]; r=G[i-width];
+            } else {
+                q=G[i+width-1]; r=G[i-width+1];
+            }
+
+            if (G[i]>=q && G[i]>=r) nms[i]=G[i];
+        }
+    }
+
+    const out=ctx.createImageData(width,height);
+
+    for (let i=0; i<width*height; i++) {
+        const v=nms[i]>40?255:0;
+
+        out.data[i*4]=v;
+        out.data[i*4+1]=v;
+        out.data[i*4+2]=v;
+        out.data[i*4+3]=255;
+    }
+
+    showResult("Canny Edge Segmentation",out);
+}
+
+// K-MEANS CLUSTERING
+function applyKMeans() {
+    if (!originalImage) return;
+
+    const K=parseInt(document.getElementById("jumlahK").value);
+
+    if (!Number.isInteger(K) || K<1 || K>256) {
+        alert("Masukkan nilai K antara 1 sampai 256!");
+        return;
+    }
+
+    const temp=document.createElement("canvas");
+    temp.width=width;
+    temp.height=height;
+
+    const ctx=temp.getContext("2d");
+    ctx.drawImage(originalImage,0,0);
+
+    const src=ctx.getImageData(0,0,width,height);
+
+    const data=[];
+
+    for(let i=0;i<src.data.length;i+=4) {
+        data.push([
+            src.data[i],
+            src.data[i+1],
+            src.data[i+2]
+        ]);
+    }
+
+    if(K>data.length) {
+        alert("Nilai K melebihi jumlah piksel!");
+        return;
+    }
+
+    let centroids=[];
+
+    // Inisialisasi centroid
+    for(let i=0;i<K;i++) {
+        centroids.push(
+            data[Math.floor(Math.random()*data.length)].slice()
+        );
+    }
+
+    let labels=new Array(data.length);
+    let changed=true;
+    let iteration=0;
+    const maxIterations=100;
+
+    function distance(a,b) {
+        return Math.sqrt(
+            (a[0]-b[0])**2+
+            (a[1]-b[1])**2+
+            (a[2]-b[2])**2
+        );
+    }
+
+    while(changed && iteration<maxIterations) {
+        changed=false;
+        iteration++;
+
+        // Pengelompokan piksel
+        for(let i=0;i<data.length;i++) {
+            let minDist=Infinity;
+            let label=0;
+
+            for(let c=0;c<K;c++) {
+                const d=distance(data[i],centroids[c]);
+
+                if(d<minDist) {
+                    minDist=d;
+                    label=c;
+                }
+            }
+
+            if(labels[i]!==label) {
+                labels[i]=label;
+                changed=true;
+            }
+        }
+
+        // Menghitung centroid baru
+        const sums=Array.from(
+            {length:K},()=>[0,0,0]
+        );
+
+        const counts=new Array(K).fill(0);
+
+        for(let i=0;i<data.length;i++) {
+            const l=labels[i];
+
+            sums[l][0]+=data[i][0];
+            sums[l][1]+=data[i][1];
+            sums[l][2]+=data[i][2];
+
+            counts[l]++;
+        }
+
+        for(let c=0;c<K;c++) {
+            if(counts[c]>0) {
+                centroids[c]=[
+                    sums[c][0]/counts[c],
+                    sums[c][1]/counts[c],
+                    sums[c][2]/counts[c]
+                ];
+            }
+        }
+    }
+
+    const out=ctx.createImageData(width,height);
+
+    for(let i=0;i<data.length;i++) {
+        const c=centroids[labels[i]];
+
+        out.data[i*4]=c[0];
+        out.data[i*4+1]=c[1];
+        out.data[i*4+2]=c[2];
+        out.data[i*4+3]=255;
+    }
+
+    showResult("K-Means Segmentation (K = "+K+")",out);
+}
+</script>
+
+</body>
+</html>
